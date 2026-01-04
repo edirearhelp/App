@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Downloader</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a237e 0%, #311b92 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Ad Overlay Styles */
+        .ad-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .ad-container {
+            width: 95%;
+            max-width: 800px;
+            height: 85vh;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .ad-header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ad-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .ad-timer {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .ad-frame {
+            width: 100%;
+            height: calc(100% - 60px);
+            border: none;
+            background: white;
+        }
+
+        .ad-footer {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ad-message {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Website Timer Overlay */
+        .timer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .timer-container {
+            background: linear-gradient(135deg, #1a237e 0%, #311b92 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .timer-icon {
+            font-size: 4rem;
+            color: #4285f4;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            background: linear-gradient(to right, #4285f4, #34a853);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .timer-message {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .timer-progress {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .timer-progress-bar {
+            height: 100%;
+            background: linear-gradient(to right, #4285f4, #34a853);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        /* Main App Styles */
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none; /* Hidden by default */
+        }
+
+        .logo-container {
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 3.5rem;
+            color: #4285f4;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #4285f4, #34a853, #fbbc05, #ea4335);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 40px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        .playstore-icon {
+            font-size: 5rem;
+            color: #34a853;
+            margin-bottom: 30px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .features {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .feature {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            width: 180px;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+
+        .feature:hover {
+            transform: translateY(-5px);
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .feature i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #fbbc05;
+        }
+
+        .feature h3 {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .feature p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .button-container {
+            margin-top: 30px;
+        }
+
+        .redirect-button {
+            background: linear-gradient(to right, #4285f4, #34a853);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .redirect-button:disabled {
+            background: linear-gradient(to right, #666, #888);
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2) !important;
+        }
+
+        .redirect-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(to right, #34a853, #4285f4);
+        }
+
+        .redirect-button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .button-timer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.1rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .redirect-button i {
+            font-size: 1.5rem;
+        }
+
+        .footer {
+            margin-top: 40px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .features {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .feature {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .ad-container {
+                height: 75vh;
+            }
+            
+            .timer-display {
+                font-size: 2.5rem;
+            }
+            
+            .timer-icon {
+                font-size: 3rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ad-container {
+                height: 70vh;
+            }
+            
+            .ad-timer {
+                font-size: 0.9rem;
+                padding: 6px 12px;
+                min-width: 50px;
+            }
+            
+            .timer-container {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Ad Overlay (shown first for 10 seconds) -->
+    <div class="ad-overlay" id="adOverlay">
+        <div class="ad-container">
+            <div class="ad-header">
+                <div class="ad-title">Advertisement</div>
+                <div class="ad-timer" id="adTimer">10</div>
+            </div>
+            <iframe 
+                src="https://www.effectivegatecpm.com/tju3nhjmkx?key=fbd3c297c44a904a5a9e12b3644054de" 
+                class="ad-frame"
+                frameborder="0"
+                allowfullscreen
+                scrolling="yes"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+            ></iframe>
+            <div class="ad-footer">
+                <div class="ad-message">Please wait 10 seconds for the advertisement to complete</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Website Timer Overlay (shown after ad) -->
+    <div class="timer-overlay" id="timerOverlay">
+        <div class="timer-container">
+            <div class="timer-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <h2>Welcome to App Downloader</h2>
+            <div class="timer-display" id="websiteTimer">10</div>
+            <div class="timer-message">
+                Please wait <span id="timerSeconds">10</span> seconds on our website<br>
+                before accessing the Play Store
+            </div>
+            <div class="timer-progress">
+                <div class="timer-progress-bar" id="timerProgress"></div>
+            </div>
+            <p>Thank you for your patience!</p>
+        </div>
+    </div>
+
+    <!-- Main App Content (shown after website timer) -->
+    <div class="container" id="mainApp">
+        <div class="logo-container">
+            <div class="logo">
+                <i class="fas fa-download"></i>
+            </div>
+            <h1>App Downloader</h1>
+        </div>
+        
+        <div class="playstore-icon">
+            <i class="fab fa-google-play"></i>
+        </div>
+        
+        <p class="subtitle">Your gateway to millions of apps. Find, download, and enjoy your favorite applications from the Google Play Store with ease and security.</p>
+        
+        <div class="features">
+            <div class="feature">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Safe Downloads</h3>
+                <p>Verified apps from trusted sources</p>
+            </div>
+            <div class="feature">
+                <i class="fas fa-bolt"></i>
+                <h3>Fast Installation</h3>
+                <p>Quick and easy app installation</p>
+            </div>
+            <div class="feature">
+                <i class="fas fa-search"></i>
+                <h3>Easy Discovery</h3>
+                <p>Find apps by category or name</p>
+            </div>
+        </div>
+        
+        <div class="button-container">
+            <button class="redirect-button" id="playstoreBtn" disabled>
+                <div class="button-timer" id="buttonTimer">
+                    Wait <span id="buttonCountdown">10</span> seconds
+                </div>
+                <i class="fab fa-google-play"></i>
+                Continue to Google Play Store
+            </button>
+        </div>
+        
+        <div class="footer">
+            <p>You must stay on our website for 10 seconds before accessing the Play Store</p>
+            <p>© 2023 App Downloader. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const adOverlay = document.getElementById('adOverlay');
+            const timerOverlay = document.getElementById('timerOverlay');
+            const mainApp = document.getElementById('mainApp');
+            const adTimer = document.getElementById('adTimer');
+            const websiteTimer = document.getElementById('websiteTimer');
+            const timerSeconds = document.getElementById('timerSeconds');
+            const timerProgress = document.getElementById('timerProgress');
+            const playstoreBtn = document.getElementById('playstoreBtn');
+            const buttonTimer = document.getElementById('buttonTimer');
+            const buttonCountdown = document.getElementById('buttonCountdown');
+            
+            let adCountdown = 10;
+            let websiteCountdown = 10;
+            let buttonCountdownValue = 10;
+            let adTimerInterval;
+            let websiteTimerInterval;
+            let buttonTimerInterval;
+            
+            // Check if user has already completed the requirements
+            const adCompleted = sessionStorage.getItem('adCompleted');
+            const websiteTimerCompleted = sessionStorage.getItem('websiteTimerCompleted');
+            
+            if (adCompleted === 'true' && websiteTimerCompleted === 'true') {
+                // User has already completed both timers, show main app directly
+                adOverlay.style.display = 'none';
+                mainApp.style.display = 'block';
+                playstoreBtn.disabled = false;
+                buttonTimer.style.display = 'none';
+            } else if (adCompleted === 'true') {
+                // Ad completed, show website timer
+                adOverlay.style.display = 'none';
+                startWebsiteTimer();
+            } else {
+                // Start fresh - show ad first
+                startAdTimer();
+            }
+            
+            // Function to start ad timer
+            function startAdTimer() {
+                adTimerInterval = setInterval(function() {
+                    adCountdown--;
+                    adTimer.textContent = adCountdown;
+                    
+                    if (adCountdown <= 0) {
+                        clearInterval(adTimerInterval);
+                        sessionStorage.setItem('adCompleted', 'true');
+                        showWebsiteTimer();
+                    }
+                }, 1000);
+            }
+            
+            // Function to show website timer
+            function showWebsiteTimer() {
+                adOverlay.style.opacity = '0';
+                setTimeout(function() {
+                    adOverlay.style.display = 'none';
+                    timerOverlay.style.display = 'flex';
+                    startWebsiteTimer();
+                }, 500);
+            }
+            
+            // Function to start website timer
+            function startWebsiteTimer() {
+                timerOverlay.style.display = 'flex';
+                
+                websiteTimerInterval = setInterval(function() {
+                    websiteCountdown--;
+                    websiteTimer.textContent = websiteCountdown;
+                    timerSeconds.textContent = websiteCountdown;
+                    
+                    // Update progress bar
+                    const progress = 100 - (websiteCountdown * 10);
+                    timerProgress.style.width = progress + '%';
+                    
+                    if (websiteCountdown <= 0) {
+                        clearInterval(websiteTimerInterval);
+                        sessionStorage.setItem('websiteTimerCompleted', 'true');
+                        showMainApp();
+                    }
+                }, 1000);
+            }
+            
+            // Function to show main app
+            function showMainApp() {
+                timerOverlay.style.opacity = '0';
+                setTimeout(function() {
+                    timerOverlay.style.display = 'none';
+                    mainApp.style.display = 'block';
+                    startButtonTimer();
+                }, 500);
+            }
+            
+            // Function to start button countdown
+            function startButtonTimer() {
+                buttonTimerInterval = setInterval(function() {
+                    buttonCountdownValue--;
+                    buttonCountdown.textContent = buttonCountdownValue;
+                    
+                    if (buttonCountdownValue <= 0) {
+                        clearInterval(buttonTimerInterval);
+                        playstoreBtn.disabled = false;
+                        buttonTimer.style.display = 'none';
+                    }
+                }, 1000);
+            }
+            
+            // Google Play Store URL
+            const playstoreUrl = "https://play.google.com/store";
+            
+            // Add click event to the button
+            playstoreBtn.addEventListener('click', function() {
+                if (!playstoreBtn.disabled) {
+                    // Add a short animation before redirecting
+                    playstoreBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Redirecting...';
+                    playstoreBtn.style.pointerEvents = 'none';
+                    
+                    // Clear session storage for next visit
+                    sessionStorage.clear();
+                    
+                    // Redirect after a short delay to show the animation
+                    setTimeout(function() {
+                        window.location.href = playstoreUrl;
+                    }, 800);
+                }
+            });
+            
+            // Optional: Add a hover effect with a tooltip
+            playstoreBtn.addEventListener('mouseenter', function() {
+                if (!playstoreBtn.disabled) {
+                    playstoreBtn.title = "Click to visit Google Play Store";
+                }
+            });
+            
+            // Optional: Add keyboard support
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    if (document.activeElement === playstoreBtn && !playstoreBtn.disabled) {
+                        playstoreBtn.click();
+                    }
+                }
+            });
+            
+            // Add some interactive effects to features
+            const features = document.querySelectorAll('.feature');
+            features.forEach(feature => {
+                feature.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 200);
+                });
+            });
+            
+            // Prevent users from leaving early
+            window.addEventListener('beforeunload', function(e) {
+                // Only show warning if timers are still running
+                if (!sessionStorage.getItem('websiteTimerCompleted')) {
+                    e.preventDefault();
+                    e.returnValue = 'If you leave now, you will need to restart the process. Are you sure?';
+                    return e.returnValue;
+                }
+            });
+            
+            // Reset session storage if page is refreshed
+            window.addEventListener('pageshow', function(event) {
+                if (event.persisted) {
+                    // Page was restored from bfcache, keep the session storage
+                }
+            });
+        });
+    </script>
+    
+    <script>
+        (function(ljlthf){
+            var d = document,
+                s = d.createElement('script'),
+                l = d.scripts[d.scripts.length - 1];
+            s.settings = ljlthf || {};
+            s.src = "\/\/wirytrip.com\/b_XtVXs.dtGdlD0\/YvWfcT\/Ge\/mM9du\/ZmUQlMkJPdT\/Yc3xM\/z\/gbzPNmjIg-tGN\/jycTzrONDfMh2\/OvQh";
+            s.async = true;
+            s.referrerPolicy = 'no-referrer-when-downgrade';
+            l.parentNode.insertBefore(s, l);
+        })({})
+    </script>
+</body>
+</html>
